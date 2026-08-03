@@ -48,7 +48,7 @@ class MiniBrowser(Gtk.Window):
         self.search_bar.connect_entry(self.search_entry)
         self.search_bar.add(self.search_entry)
 
-        # Connect search signals
+       # Connect search signals
         self.search_entry.connect("search-changed", self.on_search_changed)
         self.search_entry.connect("next-match", self.on_search_next)
         self.search_entry.connect("previous-match", self.on_search_prev)
@@ -79,6 +79,13 @@ class MiniBrowser(Gtk.Window):
         self.connect("key-press-event", self.on_key_press)
         self.connect("destroy",         Gtk.main_quit)
         self.connect("delete-event",    self.on_delete_event)
+        # Handle JavaScript window.open(...)
+        self.webview.connect("create", self.on_create)
+
+        # needed for printing from context menu
+        self.print_action = Gio.SimpleAction.new("print-page", None)
+        self.print_action.connect("activate", self.on_print_page)
+        self.webview.connect("context-menu", self.on_context_menu)
 
         if not url.startswith("http://") and not url.startswith("https://"):
             url = "https://" + url
@@ -116,6 +123,25 @@ class MiniBrowser(Gtk.Window):
                 return True
 
         return False
+
+    def on_create(self, webview, navigation_action):
+        """Handle JS window.open() by creating a child popup window."""
+        # Create a new top-level GTK window for the popup
+        popup_window = Gtk.Window(title="Popup - Web Application")
+        popup_window.set_default_size(800, 600)
+
+        # Create a new WebView sharing the exact same session/context
+        popup_webview = wk.WebView.new_with_related_view(webview)
+        popup_window.add(popup_webview)
+        popup_webview.connect("context-menu", self.on_context_menu)
+        popup_webview.connect("create", self.on_create)
+        # Close the GTK window if JavaScript calls window.close()
+        popup_webview.connect("close", lambda view: popup_window.destroy())
+
+        popup_window.show_all()
+
+        # Return the new webview to WebKit so JS gets a valid window object
+        return popup_webview
 
 
     def on_key_press(self, widget, event):
@@ -170,7 +196,55 @@ class MiniBrowser(Gtk.Window):
     def on_search_prev(self, entry):
         self.webview.get_find_controller().search_previous()
 
+    # printing stuff - to handle button and context menu
+
+    def on_print_clicked(self):
+        print_op = wk.PrintOperation.new(self.webview)
+        print_op.connect('finished', lambda op: print("Print finished"))
+        result = print_op.run_dialog()
+        if result:
+            print("Print error occurred")
+        else:
+            print("Print applied")
+
+    def on_print_page(self, action, parameter):
+        self.do_print()
+
+    def do_print(self):
+        print("Printing...")
+        self.on_print_clicked()
+
+    def on_context_menu(self, webview, context_menu, hit_test_result, event):
+        """Add a custom 'Print Page' option to the right-click menu."""
+
+        # 1. Create a Gio action tied specifically to the right-clicked webview
+        action = Gio.SimpleAction.new("print_page", None)
+        action.connect("activate", lambda act, param: self.print_page(webview))
+
+        # 2. Add action to a group and attach it to THIS specific webview
+        action_group = Gio.SimpleActionGroup.new()
+        action_group.add_action(action)
+        webview.insert_action_group("custom", action_group)
+
+        # 3. Create the menu item from the action
+        print_item = wk.ContextMenuItem.new_from_gaction(
+            action,
+            "Print Page",
+            None
+        )
+
+        # 4. Append to the right-click menu
+        context_menu.append(print_item)
+
+        return False
+
+    def print_page(self, webview):
+        """Spawns the native GTK print dialog for the target webview."""
+        print_op = wk.PrintOperation.new(webview)
+        print_op.run_dialog()
+
     # ------------------------------------------------------------------
+
     def on_delete_event(self, widget, event):
         ''' Save window geometry on close.'''
         width, height = self.get_size()
@@ -178,7 +252,6 @@ class MiniBrowser(Gtk.Window):
         with open(self.geometry_path, "w") as fout:
             fout.write(f"{width}\n{height}\n{x}\n{y}\n")
         return False
-
 
 # ======================================================================
 if __name__ == "__main__":
