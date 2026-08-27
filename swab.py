@@ -17,8 +17,8 @@ class MiniBrowser(Gtk.Window):
     def __init__(self, url):
         super().__init__(title="Web Application")
 
-        data_dir = os.path.expanduser(f"~/.local/share/my-webapps/{DIR}")
-        self.geometry_path = os.path.expanduser(f"~/.local/share/my-webapps/{DIR}/wingeo")
+        data_dir = os.path.expanduser(f"~/.local/share/swab-webapps/{DIR}")
+        self.geometry_path = os.path.expanduser(f"~/.local/share/swab-webapps/{DIR}/wingeo")
 
         # load and set window geometry
         try:
@@ -249,7 +249,7 @@ class MiniBrowser(Gtk.Window):
         ''' Save window geometry on close.'''
         width, height = self.get_size()
         x, y          = self.get_position()
-        with open(self.geometry_path, "w") as fout:
+        with open(self.geometry_path, "w", encoding="utf-8") as fout:
             fout.write(f"{width}\n{height}\n{x}\n{y}\n")
         return False
 

@@ -44,9 +44,8 @@ Example of a typical Linux desktop application launcher file:
         [Desktop Entry]
         Version=1.0
         Type=Application
-        Name=webapps - SWAB
-        Comment=Web Apps Menu
-        Exec=python3 swab.py webapps "https://michaelleidel.net/wapps"
+        Name=My Web App
+        Exec=python3 swab.py webapps "https://url/to/your/webapp"
         Icon=/home/user/Pictures/icons/menu.png
         Path=/home/user/apps/python/projects/swab
         Terminal=false
@@ -59,7 +58,7 @@ with any other web apps you create with SWAB.
 
 The web objects for each web app are stored under that `directory` name like this:
     
-**~/.local/share/my-webapps/{directory}**
+**~/.local/share/swab-webapps/{directory}**
 
 ---
 
@@ -76,3 +75,17 @@ Simple context menu
 So, incase you're not using a Chromium based browser and want to have web apps, you can use this, or use it anyway. 
 They won't disapear when you change browsers!
 SWAB also remembers the windows geometry.
+
+---
+# Make Web App - makwapp.py
+
+This program will ask for some input, and then create your web app's desktop launcher.
+
+`python3 makwapp.py`
+
+
+
+
+
+
+
